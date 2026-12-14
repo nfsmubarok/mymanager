@@ -62,25 +62,26 @@ async function loadTokens() {
 }
 
 async function createToken(scope) {
-    const btn = panel(scope).querySelector('[data-action]');
+    const btn = panel(scope).querySelector('[data-action="token-create"], [data-action="token-reset"]');
     if (btn) btn.disabled = true;
-    try {
-        const token = generateToken();
-        const token_hash = await sha256Hex(token);
-        const del = await supabaseClient.from('access_tokens').delete().eq('scope', scope);
-        if (del.error) throw del.error;
-        const { data, error } = await supabaseClient.from('access_tokens')
-            .insert([{ scope, token_hash }]).select('scope, created_at');
-        if (error) throw error;
-        tokenRows[scope] = data && data[0] ? data[0] : { scope, created_at: new Date().toISOString() };
-        freshTokens[scope] = token;
+    const result = await replaceToken(supabaseClient, scope);
+    if (result.busy) return;
+    if (result.ok) {
+        tokenRows[scope] = result.row;
+        freshTokens[scope] = result.token;
         renderPanel(scope);
         showToast('Token dibuat. Salin sebelum pindah halaman.');
-    } catch (err) {
-        console.error('Create token error:', err);
-        showToast('Gagal bikin token. Coba lagi bentar.', true);
-        if (btn) btn.disabled = false;
+        return;
     }
+    if (result.oldRevoked) {
+        delete tokenRows[scope];
+        delete freshTokens[scope];
+        renderPanel(scope);
+        showToast('Token lama udah nggak berlaku, tapi token baru gagal dibuat. Coba lagi.', true);
+        return;
+    }
+    showToast('Gagal bikin token. Coba lagi bentar.', true);
+    if (btn) btn.disabled = false;
 }
 
 function resetToken(scope) {
