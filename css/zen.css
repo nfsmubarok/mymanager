@@ -170,7 +170,7 @@ html[data-motion="calm"] *, html[data-motion="calm"] *::before, html[data-motion
     .rail { display: none; }
     .mobile-bar {
         display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50;
-        padding: 8px 12px 8px 16px; background: var(--card); border-bottom: 1px solid var(--line);
+        padding: calc(8px + env(safe-area-inset-top)) 12px 8px 16px; background: var(--card); border-bottom: 1px solid var(--line);
     }
     .mobile-logo { font-family: var(--font-display); font-weight: 800; font-size: 17px; letter-spacing: .18em; color: var(--ink); text-decoration: none; }
     .mobile-tools { display: flex; gap: 2px; }
