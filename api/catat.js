@@ -22,6 +22,18 @@ function parseBody(raw) {
     }
 }
 
+// Nama dompet kembar diberi nomor supaya tidak saling menimpa di dictionary.
+function walletMenu(wallets) {
+    const menu = {};
+    for (const w of wallets) {
+        const base = walletName(w);
+        let key = base;
+        for (let n = 2; key in menu; n++) key = `${base} (${n})`;
+        menu[key] = w.id;
+    }
+    return menu;
+}
+
 function makeCatatHandler(getDb) {
     return async function handler(req, res) {
         if (req.method !== 'GET' && req.method !== 'POST') {
@@ -43,7 +55,10 @@ function makeCatatHandler(getDb) {
             if (req.method === 'GET') {
                 return sendJson(res, 200, {
                     wallets: wallets.map(w => ({ id: w.id, name: walletName(w) })),
-                    categories: CATEGORIES
+                    categories: CATEGORIES,
+                    // Choose from List di Shortcuts menampilkan kunci dictionary, jadi kuncinya label.
+                    menuKategori: Object.fromEntries(CATEGORIES.map(c => [c.label, c.value])),
+                    menuDompet: walletMenu(wallets)
                 });
             }
 

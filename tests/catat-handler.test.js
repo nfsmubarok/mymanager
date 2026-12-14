@@ -22,9 +22,18 @@ test('GET mengembalikan dompet dan kategori', async () => {
     const db = fakeDb({ tables: { wallets } });
     const res = await run(db, req('GET'));
     assert.equal(res.statusCode, 200);
-    assert.deepEqual(res.body, { wallets: [{ id: 'w1', name: 'BCA' }], categories: CATEGORIES });
+    assert.deepEqual(res.body.wallets, [{ id: 'w1', name: 'BCA' }]);
+    assert.deepEqual(res.body.categories, CATEGORIES);
     const call = db.calls.find(c => c.table === 'wallets');
     assert.ok(call.query.includes('user_id=eq.u1'));
+});
+
+test('GET menyediakan menu label → nilai untuk Choose from List', async () => {
+    const db = fakeDb({ tables: { wallets: [{ id: 'w1', nama: 'BCA' }, { id: 'w2', nama: 'BCA' }, { id: 'w3', name: 'Cash' }] } });
+    const res = await run(db, req('GET'));
+    assert.equal(res.body.menuKategori['Makan & minum'], 'Food & Drinks');
+    assert.equal(Object.keys(res.body.menuKategori).length, 6);
+    assert.deepEqual(res.body.menuDompet, { 'BCA': 'w1', 'BCA (2)': 'w2', 'Cash': 'w3' });
 });
 
 test('POST valid menyimpan transaksi', async () => {

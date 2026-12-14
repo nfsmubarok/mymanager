@@ -176,7 +176,7 @@ html[data-motion="calm"] *, html[data-motion="calm"] *::before, html[data-motion
     .mobile-tools { display: flex; gap: 2px; }
     .mobile-tools .tool-btn { width: 44px; height: 44px; }
     .tabbar {
-        display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+        display: grid; grid-template-columns: repeat(7, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
         background: var(--card); border-top: 1px solid var(--line); padding: 4px 2px calc(4px + env(safe-area-inset-bottom));
     }
     .tab {
@@ -520,6 +520,29 @@ button.day-cell:active { background: var(--line); }
     .login-logo { writing-mode: horizontal-tb; border-right: none; border-bottom: 1px solid var(--line); padding: 0 0 12px; font-size: 20px; }
     .login-body h1 { font-size: 34px; }
 }
+
+/* ---------- 16. Sambungkan iPhone ---------- */
+.link-steps { display: grid; gap: 20px; max-width: 760px; }
+.link-steps .paper > h2 { justify-content: flex-start; align-items: center; }
+.step-num {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0;
+    border: 2px solid var(--hanko); border-radius: var(--r-md); color: var(--hanko); font-size: 16px; transform: rotate(-4deg);
+}
+.guide { padding-left: 22px; display: grid; gap: 8px; margin: 8px 0 4px; }
+.guide li { padding-left: 4px; overflow-wrap: anywhere; }
+.guide li::marker { color: var(--muted); font-weight: 700; }
+.guide code, .token-value { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .9em; background: var(--ai-tint); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+.guide-lede { margin-top: 18px; }
+.guide-note { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.token-panel { display: grid; gap: 12px; justify-items: start; padding-bottom: 16px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.token-status { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.token-dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--muted); }
+.token-dot.on { border-color: var(--ai); background: var(--ai); }
+.token-box { width: 100%; display: grid; gap: 8px; padding: 14px; border: 1px dashed var(--line-strong); border-radius: var(--r-md); }
+.token-value { display: block; padding: 8px 10px; font-size: 14px; user-select: all; }
+.token-warn { font-size: 13px; color: var(--hanko); font-weight: 500; }
+.token-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.token-panel .btn-submit, .token-panel .btn-cancel, .token-actions .btn, .token-actions .btn-small { min-height: 44px; }
 
 /* ---------- Gerak: stempel hanko + noda tinta modal ---------- */
 .hanko-seal {
