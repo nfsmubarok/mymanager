@@ -103,12 +103,12 @@
                     <ol class="guide">
                         <li>Ketuk <strong>+</strong>, beri nama <strong>Uang Keluar</strong>.</li>
                         <li>Tambah aksi <strong>Get Contents of URL</strong>. URL: <code class="endpoint"></code>. Ketuk <strong>Show More</strong> → <strong>Headers</strong> → tambah <code>Authorization</code> dengan isi <code>Bearer</code>, spasi, lalu token catat di atas.</li>
-                        <li><strong>Ask for Input</strong>: tipe <strong>Number</strong>, pertanyaan "Nominal".</li>
-                        <li><strong>Get Dictionary Value</strong>: key <code>menuKategori</code> dari <em>Contents of URL</em>, lalu <strong>Choose from List</strong> dari hasilnya, lalu <strong>Get Dictionary Value</strong> lagi: key = <em>Chosen Item</em>, dari dictionary yang sama. Ganti nama hasilnya jadi <em>Kategori</em>.</li>
-                        <li>Ulangi langkah 4 dengan key <code>menuDompet</code>. Ganti nama hasilnya jadi <em>Dompet</em>.</li>
+                        <li><strong>Ask for Input</strong>: tipe <strong>Number</strong>, pertanyaan "Nominal". Matikan <strong>Allow Decimal Numbers</strong> dan <strong>Allow Negative Numbers</strong>.</li>
+                        <li><strong>Get Dictionary Value</strong>: key <code>kategori</code> dari <em>Contents of URL</em>, lalu <strong>Choose from List</strong> dari hasilnya, prompt "Kategori".</li>
+                        <li><strong>Get Dictionary Value</strong>: key <code>dompet</code> dari <em>Contents of URL</em>, lalu <strong>Choose from List</strong> dari hasilnya, prompt "Dompet".</li>
                         <li><strong>Ask for Input</strong>: tipe <strong>Text</strong>, pertanyaan "Keterangan (boleh kosong)".</li>
                         <li><strong>Get Contents of URL</strong> lagi ke URL yang sama, Method <strong>POST</strong>, header <code>Authorization</code> yang sama, Request Body <strong>JSON</strong>:
-                            <code>type</code> = <code>expense</code>, <code>amount</code> = nominal, <code>category</code> = <em>Kategori</em>, <code>wallet_id</code> = <em>Dompet</em>, <code>description</code> = keterangan.</li>
+                            <code>type</code> = <code>expense</code>, <code>amount</code> = nominal, <code>category</code> = <em>Selected Item</em> dari pilihan kategori, <code>wallet_id</code> = <em>Selected Item</em> dari pilihan dompet, <code>description</code> = keterangan.</li>
                         <li><strong>Get Dictionary Value</strong>: key <code>message</code>, lalu <strong>Show Notification</strong> dengan isi itu. Isinya "Tersimpan: …" kalau berhasil, atau alasan gagalnya.</li>
                     </ol>
                     <p class="guide-lede">Duplikat shortcut itu, ganti nama jadi <strong>Uang Masuk</strong> dan ubah <code>type</code> jadi <code>income</code>.</p>

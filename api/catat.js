@@ -4,7 +4,7 @@
 // Token lewat header Authorization: Bearer <token>, scope "catat".
 const { supabaseFromEnv, SupabaseError } = require('./_lib/supabase');
 const { resolveToken, bearerToken } = require('./_lib/token');
-const { CATEGORIES, walletName, validateCatat, successMessage } = require('./_lib/catat');
+const { CATEGORIES, walletName, walletMenu, validateCatat, successMessage } = require('./_lib/catat');
 const { todayWib } = require('./_lib/waktu');
 
 function sendJson(res, status, body) {
@@ -20,18 +20,6 @@ function parseBody(raw) {
     } catch (err) {
         return null;
     }
-}
-
-// Nama dompet kembar diberi nomor supaya tidak saling menimpa di dictionary.
-function walletMenu(wallets) {
-    const menu = {};
-    for (const w of wallets) {
-        const base = walletName(w);
-        let key = base;
-        for (let n = 2; key in menu; n++) key = `${base} (${n})`;
-        menu[key] = w.id;
-    }
-    return menu;
 }
 
 function makeCatatHandler(getDb) {
@@ -53,12 +41,16 @@ function makeCatatHandler(getDb) {
             const wallets = await db.select('wallets', `select=*&user_id=eq.${user}`);
 
             if (req.method === 'GET') {
+                const menuDompet = walletMenu(wallets);
                 return sendJson(res, 200, {
+                    // Daftar nama polos: shortcut cukup Choose from List lalu kirim Selected Item apa adanya.
+                    kategori: CATEGORIES.map(c => c.label),
+                    dompet: Object.keys(menuDompet),
                     wallets: wallets.map(w => ({ id: w.id, name: walletName(w) })),
                     categories: CATEGORIES,
-                    // Choose from List di Shortcuts menampilkan kunci dictionary, jadi kuncinya label.
+                    // Format lama (label → nilai), tetap ada untuk shortcut yang sudah dibuat.
                     menuKategori: Object.fromEntries(CATEGORIES.map(c => [c.label, c.value])),
-                    menuDompet: walletMenu(wallets)
+                    menuDompet
                 });
             }
 

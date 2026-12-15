@@ -38,10 +38,11 @@ function validateCatat(body, wallets) {
     const amount = parseAmount(body.amount);
     if (amount === null) return fail('Nominalnya harus angka bulat lebih dari 0.');
 
-    if (!CATEGORIES.some(c => c.value === body.category)) return fail('Kategorinya nggak dikenal.');
+    const category = findCategory(body.category);
+    if (!category) return fail('Kategorinya nggak dikenal.');
 
-    const wallet = (wallets || []).find(w => String(w.id) === String(body.wallet_id));
-    if (!wallet || body.wallet_id === undefined || body.wallet_id === null) return fail('Dompetnya nggak ketemu.');
+    const wallet = findWallet(wallets || [], body.wallet_id);
+    if (!wallet) return fail('Dompetnya nggak ketemu.');
 
     const desc = typeof body.description === 'string' ? body.description.trim().slice(0, MAX_DESCRIPTION) : '';
 
@@ -50,11 +51,45 @@ function validateCatat(body, wallets) {
         value: {
             type: body.type,
             amount,
-            category: body.category,
+            category: category.value,
             wallet_id: wallet.id,
-            description: desc || categoryLabel(body.category)
+            description: desc || category.label
         }
     };
+}
+
+function norm(s) {
+    return String(s).trim().toLowerCase();
+}
+
+// Kategori boleh dikirim sebagai nilai ("Food & Drinks") atau label menu ("Makan & minum").
+function findCategory(raw) {
+    if (typeof raw !== 'string' || !raw.trim()) return null;
+    return CATEGORIES.find(c => c.value === raw)
+        || CATEGORIES.find(c => norm(c.value) === norm(raw) || norm(c.label) === norm(raw))
+        || null;
+}
+
+// Nama dompet kembar diberi nomor supaya tidak saling menimpa di menu.
+function walletMenu(wallets) {
+    const menu = {};
+    for (const w of wallets) {
+        const base = walletName(w);
+        let key = base;
+        for (let n = 2; key in menu; n++) key = `${base} (${n})`;
+        menu[key] = w.id;
+    }
+    return menu;
+}
+
+// Dompet boleh dikirim sebagai ID atau nama menu ("BCA", "BCA (2)"); hanya dompet milik user.
+function findWallet(wallets, raw) {
+    if (raw === undefined || raw === null || String(raw).trim() === '') return null;
+    const byId = wallets.find(w => String(w.id) === String(raw));
+    if (byId) return byId;
+    const menu = walletMenu(wallets);
+    const key = Object.keys(menu).find(k => norm(k) === norm(raw));
+    return key ? wallets.find(w => w.id === menu[key]) : null;
 }
 
 function formatRupiah(n) {
@@ -65,4 +100,4 @@ function successMessage({ amount, category, wallet }) {
     return `Tersimpan: ${formatRupiah(amount)} · ${categoryLabel(category)} · ${walletName(wallet)}`;
 }
 
-module.exports = { CATEGORIES, walletName, validateCatat, formatRupiah, successMessage };
+module.exports = { CATEGORIES, walletName, walletMenu, validateCatat, formatRupiah, successMessage };

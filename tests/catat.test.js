@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { CATEGORIES, walletName, validateCatat, formatRupiah, successMessage } = require('../api/_lib/catat');
+const { CATEGORIES, walletName, walletMenu, validateCatat, formatRupiah, successMessage } = require('../api/_lib/catat');
 
 const wallets = [{ id: 'w1', nama: 'BCA' }];
 const valid = { type: 'expense', amount: 25000, category: 'Food & Drinks', wallet_id: 'w1', description: 'Bakso' };
@@ -52,6 +52,27 @@ test('kategori tidak dikenal ditolak', () => {
 
 test('dompet bukan milik user ditolak', () => {
     assert.equal(check({ wallet_id: 'w9' }).message, 'Dompetnya nggak ketemu.');
+});
+
+test('kategori boleh dikirim pakai label menu', () => {
+    const r = check({ category: 'Makan & minum' });
+    assert.equal(r.ok, true);
+    assert.equal(r.value.category, 'Food & Drinks');
+    assert.equal(check({ category: '  makan & MINUM ' }).value.category, 'Food & Drinks');
+    assert.equal(check({ category: 'Gaji' }).value.category, 'Salary');
+});
+
+test('dompet boleh dikirim pakai nama menu', () => {
+    const many = [{ id: 'w1', nama: 'BCA' }, { id: 'w2', nama: 'BCA' }, { id: 'w3', name: 'Cash' }];
+    assert.equal(validateCatat({ ...valid, wallet_id: 'BCA' }, many).value.wallet_id, 'w1');
+    assert.equal(validateCatat({ ...valid, wallet_id: 'BCA (2)' }, many).value.wallet_id, 'w2');
+    assert.equal(validateCatat({ ...valid, wallet_id: ' cash ' }, many).value.wallet_id, 'w3');
+    assert.equal(validateCatat({ ...valid, wallet_id: 'Mandiri' }, many).message, 'Dompetnya nggak ketemu.');
+});
+
+test('walletMenu memberi nomor pada nama kembar', () => {
+    assert.deepEqual(walletMenu([{ id: 'w1', nama: 'BCA' }, { id: 'w2', nama: 'BCA' }, { id: 'w3', name: 'Cash' }]),
+        { 'BCA': 'w1', 'BCA (2)': 'w2', 'Cash': 'w3' });
 });
 
 test('keterangan kosong jadi label kategori', () => {

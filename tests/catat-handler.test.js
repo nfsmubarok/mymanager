@@ -36,6 +36,23 @@ test('GET menyediakan menu label → nilai untuk Choose from List', async () => 
     assert.deepEqual(res.body.menuDompet, { 'BCA': 'w1', 'BCA (2)': 'w2', 'Cash': 'w3' });
 });
 
+test('GET menyediakan daftar nama sederhana untuk Choose from List', async () => {
+    const db = fakeDb({ tables: { wallets: [{ id: 'w1', nama: 'BCA' }, { id: 'w2', nama: 'BCA' }] } });
+    const res = await run(db, req('GET'));
+    assert.deepEqual(res.body.kategori, ['Makan & minum', 'Transport', 'Gaji', 'Hiburan', 'Belanja', 'Lainnya']);
+    assert.deepEqual(res.body.dompet, ['BCA', 'BCA (2)']);
+});
+
+test('POST dengan nama kategori dan dompet dari menu', async () => {
+    const db = fakeDb({ tables: { wallets } });
+    const res = await run(db, req('POST', { ...body, category: 'Makan & minum', wallet_id: 'BCA' }));
+    assert.equal(res.statusCode, 201);
+    const ins = db.calls.find(c => c.op === 'insert');
+    assert.equal(ins.row.category, 'Food & Drinks');
+    assert.equal(ins.row.wallet_id, 'w1');
+    assert.deepEqual(res.body, { message: 'Tersimpan: Rp25.000 · Makan & minum · BCA' });
+});
+
 test('POST valid menyimpan transaksi', async () => {
     const db = fakeDb({ tables: { wallets } });
     const res = await run(db, req('POST', body));
