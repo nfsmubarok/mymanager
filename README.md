@@ -18,6 +18,7 @@ Click **Coba akun demo** on the login page to look around without signing up. Th
 | Hobi | Watch/play queue and rated reviews for anime, films, series, and games. |
 | Dumpspaces | Quick notes, links, and image uploads (Supabase Storage). |
 | Sudoku | A small sudoku with three difficulty levels and three lives. |
+| Sambungkan iPhone | Install Zen on the home screen, subscribe to a calendar feed so tasks and events show on the iPhone lock screen, and log money from a Shortcuts widget. Uses personal tokens; not available on the demo account. |
 
 ## Stack
 
@@ -26,7 +27,7 @@ Click **Coba akun demo** on the login page to look around without signing up. Th
 - Chart.js for the spending chart.
 - GSAP for motion (count-up, list reveal, ink transitions, the 済 stamp). Everything still works without it.
 - Shippori Mincho and Zen Kaku Gothic New from Google Fonts.
-- Hosted on Vercel.
+- Hosted on Vercel. Two small serverless functions in `api/` (no npm packages) serve the calendar feed and the Shortcuts quick-entry endpoint.
 
 ## Design
 
@@ -54,6 +55,13 @@ js/wishlist.js     wishlist
 js/hobbies.js      hobbies
 js/dumpspaces.js   notes, links, images
 js/minigames.js    sudoku
+js/token-util.js   personal token generation and hashing (shared with tests)
+js/iphone.js       Connect iPhone page
+api/kalender.js    GET iCalendar feed for Apple Calendar (?token=)
+api/catat.js       GET wallets/categories, POST a transaction (Bearer token)
+api/_lib/          pure helpers: ICS builder, validation, token lookup, Supabase REST
+tests/             node:test suites
+scripts/make-icons.js  generates the home screen PNG icons
 ```
 
 ## Running it locally
@@ -64,11 +72,20 @@ Any static server works, for example:
 npx serve .
 ```
 
-Then open `http://localhost:3000/login.html`.
+Then open `http://localhost:3000/login.html`. The `api/` functions only run on Vercel (or `vercel dev`).
+
+Run the tests with Node 22:
+
+```
+node --test "tests/*.test.js"
+```
+
+The iPhone features need two one-time steps: run `docs/sql/2026-12-15-access-tokens.sql` in the Supabase SQL Editor, and set `SUPABASE_SECRET_KEY` (a Supabase secret key) in Vercel for Preview and Production.
 
 ## Security notes
 
-- The Supabase key in `js/auth.js` is the publishable (anon) key, which is meant to be public. Data isolation depends on Row Level Security, so every table (`wallets`, `transactions`, `schedules`, `tasks`, `wishlists`, `hobbies`, `dumpspaces`) and the `dumps-images` bucket need RLS policies that limit rows to `auth.uid() = user_id`.
+- The serverless functions use a secret key that only lives in Vercel env vars. They identify the user by a personal token: only its SHA-256 hash is stored in `access_tokens`, the calendar token can only read events and tasks, the quick-entry token can only list wallets and add a transaction, and tokens belonging to the demo account are refused.
+- The Supabase key in `js/auth.js` is the publishable (anon) key, which is meant to be public. Data isolation depends on Row Level Security, so every table (`wallets`, `transactions`, `schedules`, `tasks`, `wishlists`, `hobbies`, `dumpspaces`, `access_tokens`) and the `dumps-images` bucket need RLS policies that limit rows to `auth.uid() = user_id`.
 - User text is escaped before it is rendered, and links and images only accept `http`/`https` URLs. Row buttons carry ids in `data-id` attributes and are handled by a delegated listener, so an id never ends up inside inline JavaScript. This matters because the demo account is shared between visitors.
 
 ## What I learned
