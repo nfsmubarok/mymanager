@@ -51,6 +51,11 @@ async function fetchCloudSchedule() {
 function renderAll() { loadCalendar(); renderUpcoming(); renderTasks(); }
 
 // --- KALENDER ---
+// Tugas ikut tampil di tanggal deadline-nya, yang belum selesai duluan
+function tasksOn(dateStr) {
+    return tasks.filter(t => t.deadline === dateStr).sort((a, b) => Number(!!a.completed) - Number(!!b.completed));
+}
+
 function loadCalendar() {
     const calendarDays = document.getElementById('calendar-days');
     const monthDisplay = document.getElementById('month-display');
@@ -79,12 +84,15 @@ function loadCalendar() {
     for (let day = 1; day <= daysInMonth; day++) {
         const dateStr = toDateStr(new Date(year, month, day));
         const dayEvents = schedules.filter(sch => sch.date === dateStr);
+        const dayTasks = tasksOn(dateStr);
 
         const cell = document.createElement('button');
         cell.type = 'button';
-        cell.className = 'day-cell' + (dateStr === todayStr ? ' today' : '') + (dayEvents.length ? ' has-events' : '');
+        cell.className = 'day-cell' + (dateStr === todayStr ? ' today' : '') + (dayEvents.length || dayTasks.length ? ' has-events' : '');
         const readable = new Date(year, month, day).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
-        cell.setAttribute('aria-label', `${readable}, ${dayEvents.length ? dayEvents.length + ' jadwal' : 'kosong'}`);
+        const counts = [dayEvents.length ? dayEvents.length + ' jadwal' : '', dayTasks.length ? dayTasks.length + ' tugas' : ''].filter(Boolean).join(', ');
+        cell.dataset.date = dateStr;
+        cell.setAttribute('aria-label', `${readable}, ${counts || 'kosong'}`);
         if (dateStr === todayStr) cell.setAttribute('aria-current', 'date');
         cell.addEventListener('click', () => openDailyModal(dateStr));
 
@@ -100,7 +108,20 @@ function loadCalendar() {
             pill.setAttribute('aria-hidden', 'true');
             cell.appendChild(pill);
         });
+        dayTasks.forEach(task => {
+            const pill = document.createElement('span');
+            pill.className = 'event-pill task-pill tag-' + prio(task.priority) + (task.completed ? ' done' : '');
+            pill.textContent = task.name;
+            pill.setAttribute('aria-hidden', 'true');
+            cell.appendChild(pill);
+        });
         calendarDays.appendChild(cell);
+    }
+
+    // Sel dibuat ulang tiap render. Kalau popup hari lagi kebuka, fokus harus balik ke sel yang baru.
+    if (document.getElementById('dailyModal').classList.contains('open')) {
+        const cell = calendarDays.querySelector(`[data-date="${selectedDateForNew}"]`);
+        if (cell) modalReturnFocus.dailyModal = cell;
     }
 }
 
@@ -113,8 +134,9 @@ function openDailyModal(dateStr) {
     const listDiv = document.getElementById('daily-schedule-list');
 
     const dayEvents = schedules.filter(sch => sch.date === dateStr).sort((a, b) => String(a.time).localeCompare(String(b.time)));
-    if (dayEvents.length === 0) {
-        listDiv.innerHTML = '<div class="empty-state">Kosong nih, belum ada jadwal.</div>';
+    const dayTasks = tasksOn(dateStr);
+    if (dayEvents.length === 0 && dayTasks.length === 0) {
+        listDiv.innerHTML = '<div class="empty-state">Kosong nih, belum ada jadwal atau tugas.</div>';
     } else {
         listDiv.innerHTML = dayEvents.map(event => `
             <div class="schedule-item p-${prio(event.priority)}">
@@ -126,7 +148,18 @@ function openDailyModal(dateStr) {
                     <button type="button" class="btn-text" data-action="schedule-edit" data-id="${esc(event.id)}" aria-label="Edit ${esc(event.title)}">Edit</button>
                     <button type="button" class="btn-text danger" data-action="schedule-delete" data-id="${esc(event.id)}" aria-label="Hapus ${esc(event.title)}">Hapus</button>
                 </div>
-            </div>`).join('');
+            </div>`).join('') + dayTasks.map(task => {
+            const id = esc(task.id);
+            const p = prio(task.priority);
+            return `
+            <div class="ledger-row task-item${task.completed ? ' completed' : ''}">
+                <input type="checkbox" class="task-check" id="day-task-${id}" data-action="task-toggle" data-id="${id}" ${task.completed ? 'checked' : ''}>
+                <div class="ledger-main">
+                    <label class="ledger-title task-title" for="day-task-${id}">${esc(task.name)}</label>
+                    <p class="ledger-meta">Tugas · <span class="priority-tag tag-${p}">${priorityLabels[p]}</span></p>
+                </div>
+            </div>`;
+        }).join('');
     }
     if (!document.getElementById('dailyModal').classList.contains('open')) openModal('dailyModal');
 }
@@ -138,6 +171,11 @@ function renderUpcoming() {
     const todayEvents = schedules.filter(sch => sch.date === todayStr).sort((a, b) => String(a.time).localeCompare(String(b.time)));
 
     if (todayEvents.length === 0) {
+        const left = tasksOn(todayStr).filter(t => !t.completed).length;
+        if (left) {
+            listDiv.innerHTML = `<div class="empty-state">Ga ada jadwal berjam, tapi ada ${left} tugas buat hari ini.</div>`;
+            return;
+        }
         listDiv.innerHTML = '<div class="empty-state">Hari ini kosong. Santai dulu sambil ngeteh.</div>';
         return;
     }
@@ -270,10 +308,10 @@ async function saveTask() {
     if (data && data.length > 0) tasks.push(data[0]);
     showToast('Tugas ditambahin.');
     closeModal('taskModal');
-    renderTasks();
+    renderAll();
 }
 
-async function toggleTask(id) {
+async function toggleTask(id, fromDay = false) {
     const task = tasks.find(t => t.id == id);
     if (!task) return;
     task.completed = !task.completed;
@@ -282,8 +320,10 @@ async function toggleTask(id) {
         task.completed = !task.completed;
         showToast('Gagal update tugas.', true);
     }
-    renderTasks();
-    const cb = document.getElementById('task-' + task.id);
+    renderAll();
+    const dayOpen = document.getElementById('dailyModal').classList.contains('open');
+    if (fromDay && dayOpen && selectedDateForNew === task.deadline) openDailyModal(task.deadline);
+    const cb = document.getElementById((fromDay ? 'day-task-' : 'task-') + task.id);
     if (cb) cb.focus();
 
     // Stempel 済 pas tugas terakhir yang deadline-nya hari ini baru aja beres
@@ -300,7 +340,7 @@ function deleteTask(id) {
         if (error) { showToast('Gagal hapus tugas.', true); return; }
         tasks = tasks.filter(t => t.id != id);
         showToast('Tugas dihapus.');
-        renderTasks();
+        renderAll();
     });
 }
 
@@ -326,7 +366,8 @@ window.onModalClose = function(modalId) {
 document.addEventListener('DOMContentLoaded', async () => {
     onAction('daily-schedule-list', {
         'schedule-edit': id => editSchedule(id),
-        'schedule-delete': id => deleteSchedule(id)
+        'schedule-delete': id => deleteSchedule(id),
+        'task-toggle': id => toggleTask(id, true)
     });
     onAction('task-list', {
         'task-toggle': id => toggleTask(id),
