@@ -362,6 +362,9 @@ button.day-cell:active { background: var(--line); }
 .prio-High { background: var(--hanko); color: var(--paper); }
 .prio-Medium { background: var(--ai); color: var(--on-ai); }
 .prio-Low { background: none; color: var(--ink); border: 1px solid var(--line-strong); }
+/* Tugas: warna lembut + garis kiri, biar beda dari jadwal yang warnanya penuh */
+.task-pill { border-left: 2px solid currentColor; }
+.task-pill.done { text-decoration: line-through; color: var(--muted); background: none; }
 
 .today-note { border-left: 2px solid var(--hanko); padding: 2px 0 2px 18px; }
 .today-note h2 { font-size: 22px; margin-bottom: 8px; }

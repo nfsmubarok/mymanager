@@ -13,7 +13,7 @@ Click **Coba akun demo** on the login page to look around without signing up. Th
 | Page | What it does |
 | --- | --- |
 | Keuangan | Income, expense, and transfers across several wallets. Balances are recalculated from the transaction history, plus a doughnut chart of this month's spending by category (Chart.js). |
-| Jadwal & tugas | Monthly calendar with events per day, and a to-do list sorted by deadline and priority. |
+| Jadwal & tugas | Monthly calendar with events and task deadlines per day, and a to-do list sorted by deadline and priority. |
 | Wishlist | Savings target per item, progress bar, and a checklist of steps to get there. |
 | Hobi | Watch/play queue and rated reviews for anime, films, series, and games. |
 | Dumpspaces | Quick notes, links, and image uploads (Supabase Storage). |
